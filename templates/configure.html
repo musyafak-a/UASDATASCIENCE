@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konfigurasi Clustering | KMeans Clustering Tool</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #F7F0F0;
+            --primary: #25671E;
+            --primary-dark: #184413;
+            --primary-light: #3C8A33;
+            --secondary: #F2B50B;
+            --secondary-dark: #C7940A;
+            --tertiary: #BCD9A2;
+            --ink: #2B2B26;
+        }
+
+        * { font-family: 'Plus Jakarta Sans', sans-serif; }
+
+        body {
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(circle at 6% 10%, rgba(188, 217, 162, 0.35) 0%, transparent 38%),
+                radial-gradient(circle at 96% 8%, rgba(242, 181, 11, 0.16) 0%, transparent 35%);
+            min-height: 100vh;
+            color: var(--ink);
+        }
+
+        .navbar-custom {
+            background: linear-gradient(120deg, var(--primary-dark), var(--primary));
+            box-shadow: 0 2px 14px rgba(24, 68, 19, 0.25);
+        }
+
+        .main-card {
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 14px 36px rgba(37, 103, 30, 0.12);
+            overflow: hidden;
+        }
+        .card-header-custom {
+            background: linear-gradient(120deg, var(--primary), var(--primary-light));
+            color: #fff;
+            padding: 1.6rem 1.75rem;
+            position: relative;
+        }
+        .card-header-custom::after {
+            content: "";
+            position: absolute;
+            right: -30px;
+            top: -30px;
+            width: 140px;
+            height: 140px;
+            background: rgba(242, 181, 11, 0.18);
+            border-radius: 50%;
+        }
+        .card-header-custom h4 { font-weight: 700; position: relative; z-index: 1; }
+        .card-header-custom small { position: relative; z-index: 1; }
+
+        .step-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background-color: var(--primary);
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.85rem;
+            margin-right: 8px;
+            box-shadow: 0 3px 8px rgba(37, 103, 30, 0.3);
+        }
+
+        .btn-process {
+            background: linear-gradient(120deg, var(--primary), var(--primary-light));
+            border: none;
+            font-weight: 700;
+            padding: 0.7rem 2rem;
+            border-radius: 12px;
+            box-shadow: 0 8px 18px rgba(37, 103, 30, 0.28);
+            transition: all 0.2s ease;
+        }
+        .btn-process:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 22px rgba(37, 103, 30, 0.35);
+            color: #fff;
+        }
+
+        .col-pill {
+            border: 1px solid #e3ddd2;
+            border-radius: 12px;
+            padding: 0.65rem 0.95rem;
+            margin-bottom: 0.55rem;
+            transition: all 0.15s ease-in-out;
+            background-color: #fff;
+        }
+        .col-pill:hover {
+            border-color: var(--primary);
+            background-color: #F1F8EC;
+            box-shadow: 0 3px 10px rgba(37, 103, 30, 0.08);
+        }
+        .form-check-input:checked {
+            background-color: var(--primary);
+            border-color: var(--primary);
+        }
+        .form-check-input:focus {
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 0.2rem rgba(37, 103, 30, 0.18);
+        }
+        .form-check-input:checked ~ .form-check-label {
+            font-weight: 600;
+            color: var(--primary-dark);
+        }
+
+        .badge-missing {
+            font-size: 0.7rem;
+            background-color: var(--secondary) !important;
+            color: #5a3f00 !important;
+        }
+
+        .table-responsive {
+            max-height: 320px;
+            overflow-y: auto;
+            border-radius: 10px;
+        }
+        table thead th {
+            position: sticky;
+            top: 0;
+            background-color: var(--primary-dark);
+            color: #fff;
+            z-index: 1;
+        }
+        .non-numeric-tag {
+            display: inline-block;
+            background-color: #F1EDE6;
+            color: #6b6457;
+            border-radius: 8px;
+            padding: 0.2rem 0.65rem;
+            font-size: 0.8rem;
+            margin: 0.15rem;
+        }
+
+        .form-select:focus, .form-control:focus {
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 0.2rem rgba(37, 103, 30, 0.15);
+        }
+
+        .form-check-input[type="checkbox"]#log_transform:checked {
+            background-color: var(--secondary);
+            border-color: var(--secondary-dark);
+        }
+
+        .alert-success {
+            background-color: #EAF5E2;
+            border-color: var(--tertiary);
+            color: var(--primary-dark);
+        }
+        .alert-warning {
+            background-color: #FFF6DF;
+            border-color: var(--secondary);
+            color: #6b5106;
+        }
+
+        .text-primary { color: var(--primary) !important; }
+        .text-success { color: var(--primary) !important; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
+    <div class="container">
+        <a class="navbar-brand" href="{{ url_for('index') }}">
+            <i class="bi bi-diagram-3-fill"></i> KMeans Clustering Tool
+        </a>
+        <a href="{{ url_for('index') }}" class="btn btn-outline-light btn-sm">
+            <i class="bi bi-arrow-left"></i> Unggah Ulang
+        </a>
+    </div>
+</nav>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+
+            <div class="mb-4">
+                <h2 class="fw-bold" style="color: var(--primary-dark);"><i class="bi bi-sliders text-primary"></i> Konfigurasi Clustering</h2>
+                {% if jumlah_file and jumlah_file > 1 %}
+                <p class="text-muted">
+                    <strong>{{ jumlah_file }} file</strong> berhasil digabung menjadi satu dataset:
+                    total <strong>{{ total_baris }}</strong> baris, <strong>{{ total_kolom }}</strong> kolom.
+                    Silakan tinjau pratinjau data dan atur parameter di bawah ini.
+                </p>
+                {% else %}
+                <p class="text-muted">
+                    File <strong>{{ original_filename }}</strong> berhasil dibaca:
+                    <strong>{{ total_baris }}</strong> baris, <strong>{{ total_kolom }}</strong> kolom.
+                    Silakan tinjau pratinjau data dan atur parameter di bawah ini.
+                </p>
+                {% endif %}
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% if jumlah_file and jumlah_file > 1 %}
+            <!-- RINGKASAN FILE YANG DIGABUNG -->
+            <div class="card main-card mb-4">
+                <div class="card-header bg-white border-bottom">
+                    <h6 class="mb-0 fw-semibold"><i class="bi bi-files" style="color: var(--primary);"></i> Rincian File yang Digabung ({{ jumlah_file }} file)</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive" style="max-height:none;">
+                        <table class="table table-sm table-bordered mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Nama File</th>
+                                    <th>Jumlah Baris</th>
+                                    <th>Jumlah Kolom</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for info in info_per_file %}
+                                <tr>
+                                    <td><i class="bi bi-file-earmark-spreadsheet" style="color: var(--primary);"></i> {{ info.nama_file }}</td>
+                                    <td>{{ info.jumlah_baris }}</td>
+                                    <td>{{ info.jumlah_kolom }}</td>
+                                </tr>
+                                {% endfor %}
+                                <tr class="fw-semibold" style="background-color: #F1F8EC;">
+                                    <td>Total Gabungan</td>
+                                    <td>{{ total_baris }}</td>
+                                    <td>{{ total_kolom }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if kolom_tidak_sama %}
+                    <div class="alert alert-warning mt-3 mb-0 d-flex align-items-start" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2 mt-1"></i>
+                        <div>
+                            <strong>Perhatian:</strong> struktur kolom antar file tidak sepenuhnya sama.
+                            Kolom yang tidak ada pada salah satu file akan otomatis terisi nilai kosong (NaN)
+                            untuk baris dari file tersebut. Periksa kembali kolom non-numerik di bawah ini
+                            sebelum melanjutkan, atau gunakan strategi "Isi dengan rata-rata/median" agar baris
+                            tersebut tidak ikut terbuang.
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-success mt-3 mb-0 py-2">
+                        <i class="bi bi-check-circle-fill"></i> Struktur kolom seluruh file sama persis — penggabungan berjalan mulus.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- PRATINJAU DATA -->
+            <div class="card main-card mb-4">
+                <div class="card-header bg-white border-bottom">
+                    <h6 class="mb-0 fw-semibold"><i class="bi bi-eye-fill" style="color: var(--primary);"></i> Pratinjau 8 Baris Pertama (Dataset Gabungan)</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        {{ preview_html | safe }}
+                    </div>
+                    {% if kolom_non_numerik %}
+                    <div class="mt-3">
+                        <small class="text-muted d-block mb-1">Kolom non-numerik (tidak dapat dipakai untuk clustering):</small>
+                        {% for col in kolom_non_numerik %}
+                            <span class="non-numeric-tag"><i class="bi bi-fonts"></i> {{ col }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- FORM KONFIGURASI -->
+            <div class="card main-card">
+                <div class="card-header card-header-custom">
+                    <h4 class="mb-1"><i class="bi bi-gear-fill"></i> Atur Parameter Clustering</h4>
+                    <small class="opacity-75">Pilih kolom yang relevan dan tentukan jumlah klaster</small>
+                </div>
+                <div class="card-body p-4">
+                    <form action="{{ url_for('process') }}" method="POST" id="configForm">
+                        <input type="hidden" name="uploaded_filename" value="{{ uploaded_filename }}">
+
+                        <!-- STEP 1: Pilih Kolom Numerik -->
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">
+                                <span class="step-badge">1</span> Pilih Kolom Numerik untuk Clustering
+                            </label>
+                            <div class="row">
+                                {% for col in kolom_numerik %}
+                                <div class="col-md-6">
+                                    <div class="col-pill form-check">
+                                        <input
+                                            class="form-check-input col-checkbox"
+                                            type="checkbox"
+                                            name="selected_columns"
+                                            value="{{ col }}"
+                                            id="col_{{ loop.index }}"
+                                            checked
+                                        >
+                                        <label class="form-check-label" for="col_{{ loop.index }}">
+                                            {{ col }}
+                                        </label>
+                                        {% if missing_info[col] and missing_info[col] > 0 %}
+                                            <span class="badge badge-missing ms-1">
+                                                {{ missing_info[col] }} kosong
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <div class="form-text">Minimal pilih 2 kolom. Semua kolom numerik tercentang secara default — hapus centang kolom yang tidak relevan (mis. "Tahun" atau ID).</div>
+                            <div id="colWarning" class="text-danger small mt-1 d-none">
+                                <i class="bi bi-exclamation-triangle-fill"></i> Pilih minimal 2 kolom untuk melanjutkan.
+                            </div>
+                        </div>
+
+                        <!-- STEP 2: Jumlah Klaster -->
+                        <div class="mb-4">
+                            <label for="k" class="form-label fw-semibold">
+                                <span class="step-badge">2</span> Jumlah Klaster (k)
+                            </label>
+                            <input type="number" class="form-control" id="k" name="k" min="2" max="20" value="3" required>
+                            <div class="form-text">Tentukan berapa banyak kelompok (klaster) yang ingin dibentuk. Minimal 2.</div>
+                        </div>
+
+                        <!-- STEP 3: Strategi Missing Value -->
+                        <div class="mb-4">
+                            <label for="missing_strategy" class="form-label fw-semibold">
+                                <span class="step-badge">3</span> Penanganan Data Kosong (Missing Value)
+                            </label>
+                            <select class="form-select" id="missing_strategy" name="missing_strategy">
+                                <option value="drop" selected>Hapus baris yang memiliki data kosong</option>
+                                <option value="mean">Isi dengan nilai rata-rata (mean)</option>
+                                <option value="median">Isi dengan nilai tengah (median)</option>
+                            </select>
+                            <div class="form-text">
+                                Sistem otomatis mendeteksi simbol seperti "-", "–", "NA" sebagai data kosong (terlihat pada badge kuning di atas).
+                            </div>
+                        </div>
+
+                        <!-- STEP 4: Opsi Tambahan -->
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">
+                                <span class="step-badge">4</span> Opsi Tambahan
+                            </label>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="log_transform" name="log_transform">
+                                <label class="form-check-label" for="log_transform">
+                                    Aktifkan Log Transformation (disarankan jika data memiliki outlier ekstrem / skewness tinggi)
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-process btn-lg text-white" id="submitBtn">
+                                <i class="bi bi-cpu-fill"></i> Proses & Kelompokkan Data
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <footer class="text-center text-muted small mt-5">
+        <hr style="border-color: var(--tertiary);">
+        <p>&copy; 2026 KMeans Clustering Tool — Dibangun dengan Flask, Scikit-Learn &amp; Bootstrap.</p>
+    </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const form = document.getElementById('configForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const colWarning = document.getElementById('colWarning');
+
+    form.addEventListener('submit', function (e) {
+        const checked = document.querySelectorAll('.col-checkbox:checked').length;
+        if (checked < 2) {
+            e.preventDefault();
+            colWarning.classList.remove('d-none');
+            return;
+        }
+        colWarning.classList.add('d-none');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Memproses Clustering...';
+    });
+</script>
+
+</body>
+</html>

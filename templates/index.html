@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K-Means Clustering Tool | Data Science App</title>
+
+    <!-- Bootstrap 5 CSS (CDN) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <!-- Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #F7F0F0;
+            --primary: #25671E;
+            --primary-dark: #184413;
+            --primary-light: #3C8A33;
+            --secondary: #F2B50B;
+            --secondary-dark: #C7940A;
+            --tertiary: #BCD9A2;
+            --ink: #2B2B26;
+        }
+
+        * { font-family: 'Plus Jakarta Sans', sans-serif; }
+
+        body {
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(circle at 8% 12%, rgba(188, 217, 162, 0.35) 0%, transparent 38%),
+                radial-gradient(circle at 95% 5%, rgba(242, 181, 11, 0.18) 0%, transparent 35%);
+            min-height: 100vh;
+            color: var(--ink);
+        }
+
+        .navbar-brand {
+            font-weight: 800;
+            letter-spacing: 0.3px;
+        }
+        .navbar-custom {
+            background: linear-gradient(120deg, var(--primary-dark), var(--primary));
+            box-shadow: 0 2px 14px rgba(24, 68, 19, 0.25);
+        }
+
+        .main-card {
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 14px 36px rgba(37, 103, 30, 0.12);
+            overflow: hidden;
+        }
+        .card-header-custom {
+            background: linear-gradient(120deg, var(--primary), var(--primary-light));
+            color: #fff;
+            padding: 1.6rem 1.75rem;
+            position: relative;
+        }
+        .card-header-custom::after {
+            content: "";
+            position: absolute;
+            right: -30px;
+            top: -30px;
+            width: 140px;
+            height: 140px;
+            background: rgba(242, 181, 11, 0.18);
+            border-radius: 50%;
+        }
+        .card-header-custom h4 { font-weight: 700; position: relative; z-index: 1; }
+        .card-header-custom small { position: relative; z-index: 1; }
+
+        .upload-zone {
+            border: 2px dashed var(--tertiary);
+            border-radius: 14px;
+            padding: 2.25rem 1.5rem;
+            text-align: center;
+            transition: all 0.2s ease-in-out;
+            background-color: #FCFAF6;
+        }
+        .upload-zone:hover {
+            border-color: var(--primary);
+            background-color: #F1F8EC;
+        }
+
+        .step-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background-color: var(--primary);
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.85rem;
+            margin-right: 8px;
+            box-shadow: 0 3px 8px rgba(37, 103, 30, 0.3);
+        }
+
+        .btn-process {
+            background: linear-gradient(120deg, var(--primary), var(--primary-light));
+            border: none;
+            font-weight: 700;
+            padding: 0.7rem 2rem;
+            border-radius: 12px;
+            box-shadow: 0 8px 18px rgba(37, 103, 30, 0.28);
+            transition: all 0.2s ease;
+        }
+        .btn-process:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 22px rgba(37, 103, 30, 0.35);
+            color: #fff;
+        }
+
+        .btn-outline-light:hover { color: var(--primary-dark); }
+
+        footer {
+            color: #6c7568;
+            font-size: 0.85rem;
+        }
+
+        #fileListPreview .bi-file-earmark-spreadsheet { color: var(--primary); }
+
+        .note-card {
+            background: #FFFFFFB0;
+            border-radius: 16px;
+            border: 1px solid rgba(188, 217, 162, 0.6) !important;
+        }
+        .note-card h6 { color: var(--primary-dark); }
+        .note-card .bi-info-circle-fill { color: var(--secondary-dark) !important; }
+
+        .alert-success {
+            background-color: #EAF5E2;
+            border-color: var(--tertiary);
+            color: var(--primary-dark);
+        }
+        .alert-warning {
+            background-color: #FFF6DF;
+            border-color: var(--secondary);
+            color: #6b5106;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
+    <div class="container">
+        <a class="navbar-brand" href="{{ url_for('index') }}">
+            <i class="bi bi-diagram-3-fill"></i> KMeans Clustering Tool
+        </a>
+    </div>
+</nav>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+
+            <div class="text-center mb-4">
+                <h1 class="fw-bold" style="color: var(--primary-dark);">Alat Pengelompokan Data (K-Means Clustering)</h1>
+                <p class="text-muted">
+                    Unggah dataset CSV Anda, lakukan praproses otomatis, dan kelompokkan data
+                    menggunakan algoritma <strong>K-Means</strong> dalam hitungan detik.
+                </p>
+            </div>
+
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="card main-card">
+                <div class="card-header card-header-custom">
+                    <h4 class="mb-1"><i class="bi bi-cloud-upload-fill"></i> Unggah & Konfigurasi</h4>
+                    <small class="opacity-75">Lengkapi formulir di bawah untuk memulai analisis clustering</small>
+                </div>
+
+                <div class="card-body p-4">
+                    <form action="{{ url_for('preview') }}" method="POST" enctype="multipart/form-data" id="uploadForm">
+
+                        <!-- STEP 1: Upload File -->
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">
+                                <span class="step-badge">1</span> Unggah Dataset (.csv)
+                            </label>
+                            <div class="upload-zone">
+                                <i class="bi bi-filetype-csv" style="font-size: 2.5rem; color: var(--primary);"></i>
+                                <p class="mb-2 mt-2 text-muted">Pilih satu atau beberapa file CSV sekaligus</p>
+                                <input class="form-control" type="file" name="dataset" id="dataset" accept=".csv" multiple required>
+                                <div class="form-text mt-2">
+                                    Bisa unggah lebih dari satu file (mis. data tahun 2024 &amp; 2025) — semua file akan
+                                    digabung otomatis menjadi satu dataset (ditumpuk berdasarkan baris).
+                                    Maksimal ukuran total 16 MB. Hanya format .csv yang didukung.
+                                </div>
+                                <div id="fileListPreview" class="mt-3 text-start small"></div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-process btn-lg text-white" id="submitBtn">
+                                <i class="bi bi-arrow-right-circle-fill"></i> Lanjutkan: Lihat Pratinjau Data
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+
+            <div class="card mt-4 note-card border">
+                <div class="card-body">
+                    <h6 class="fw-bold"><i class="bi bi-info-circle-fill"></i> Catatan Penggunaan</h6>
+                    <ul class="text-muted small mb-0">
+                        <li>Setelah file diunggah, Anda akan melihat pratinjau data dan dapat memilih kolom numerik mana saja yang ingin diikutsertakan dalam proses clustering.</li>
+                        <li>Data akan distandarisasi (StandardScaler) sebelum dilakukan clustering agar setiap fitur memiliki bobot yang setara.</li>
+                        <li>Hasil pengelompokan dapat diunduh dalam format CSV pada halaman hasil.</li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <footer class="text-center mt-5">
+        <hr style="border-color: var(--tertiary);">
+        <p>&copy; 2026 KMeans Clustering Tool — Dibangun dengan Flask, Scikit-Learn &amp; Bootstrap.</p>
+    </footer>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Menampilkan daftar nama file yang dipilih, agar pengguna yakin file mana saja yang akan diunggah
+    document.getElementById('dataset').addEventListener('change', function (e) {
+        const listEl = document.getElementById('fileListPreview');
+        const files = Array.from(e.target.files);
+        if (files.length === 0) {
+            listEl.innerHTML = '';
+            return;
+        }
+        let html = `<strong>${files.length} file dipilih:</strong><ul class="mb-0 mt-1">`;
+        files.forEach(f => {
+            const sizeKb = (f.size / 1024).toFixed(1);
+            html += `<li><i class="bi bi-file-earmark-spreadsheet"></i> ${f.name} <span class="text-muted">(${sizeKb} KB)</span></li>`;
+        });
+        html += '</ul>';
+        listEl.innerHTML = html;
+    });
+
+    // Menampilkan loading state saat form disubmit agar pengguna tahu proses sedang berjalan
+    document.getElementById('uploadForm').addEventListener('submit', function () {
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Membaca & Menggabungkan Dataset...';
+    });
+</script>
+
+</body>
+</html>

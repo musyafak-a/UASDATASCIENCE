@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hasil Clustering | KMeans Clustering Tool</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #F7F0F0;
+            --primary: #25671E;
+            --primary-dark: #184413;
+            --primary-light: #3C8A33;
+            --secondary: #F2B50B;
+            --secondary-dark: #C7940A;
+            --tertiary: #BCD9A2;
+            --ink: #2B2B26;
+        }
+
+        * { font-family: 'Plus Jakarta Sans', sans-serif; }
+
+        body {
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(circle at 4% 8%, rgba(188, 217, 162, 0.35) 0%, transparent 38%),
+                radial-gradient(circle at 97% 4%, rgba(242, 181, 11, 0.16) 0%, transparent 35%);
+            color: var(--ink);
+        }
+
+        .navbar-custom {
+            background: linear-gradient(120deg, var(--primary-dark), var(--primary));
+            box-shadow: 0 2px 14px rgba(24, 68, 19, 0.25);
+        }
+
+        .card-custom {
+            border: none;
+            border-radius: 18px;
+            box-shadow: 0 10px 28px rgba(37, 103, 30, 0.1);
+        }
+        .stat-card {
+            border-radius: 16px;
+            padding: 1.3rem 1.4rem;
+            color: #fff;
+            position: relative;
+            overflow: hidden;
+        }
+        .stat-card::after {
+            content: "";
+            position: absolute;
+            right: -18px;
+            bottom: -18px;
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 50%;
+        }
+        .stat-card h3 {
+            font-weight: 800;
+            position: relative;
+            z-index: 1;
+        }
+        .stat-card small { position: relative; z-index: 1; }
+
+        .bg-grad-1 { background: linear-gradient(135deg, var(--primary-dark), var(--primary-light)); }
+        .bg-grad-2 { background: linear-gradient(135deg, #4f8a3c, var(--tertiary)); }
+        .bg-grad-3 { background: linear-gradient(135deg, var(--secondary-dark), var(--secondary)); color: #4a3500 !important; }
+        .bg-grad-4 { background: linear-gradient(135deg, #8a5a1a, var(--secondary)); }
+
+        .table-responsive {
+            max-height: 480px;
+            overflow-y: auto;
+            border-radius: 10px;
+        }
+        table thead th {
+            position: sticky;
+            top: 0;
+            background-color: var(--primary-dark);
+            color: #fff;
+            z-index: 1;
+        }
+        .section-title {
+            font-weight: 700;
+            color: var(--primary-dark);
+            border-left: 5px solid var(--primary);
+            padding-left: 12px;
+            margin-bottom: 1rem;
+        }
+        img.grafik {
+            max-width: 100%;
+            border-radius: 14px;
+            border: 1px solid #e9e4da;
+        }
+
+        .alert-light {
+            background-color: #FFF9EA;
+            border-color: var(--secondary) !important;
+        }
+
+        .btn-success {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            font-weight: 600;
+            border-radius: 10px;
+            box-shadow: 0 6px 16px rgba(37, 103, 30, 0.25);
+        }
+        .btn-success:hover {
+            background-color: var(--primary-dark);
+            border-color: var(--primary-dark);
+        }
+
+        .btn-outline-primary {
+            color: var(--primary);
+            border-color: var(--primary);
+            font-weight: 600;
+            border-radius: 10px;
+        }
+        .btn-outline-primary:hover {
+            background-color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .text-primary { color: var(--primary) !important; }
+        .text-warning { color: var(--secondary-dark) !important; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
+    <div class="container">
+        <a class="navbar-brand" href="{{ url_for('index') }}">
+            <i class="bi bi-diagram-3-fill"></i> KMeans Clustering Tool
+        </a>
+        <a href="{{ url_for('index') }}" class="btn btn-outline-light btn-sm">
+            <i class="bi bi-arrow-left"></i> Kembali / Unggah Data Baru
+        </a>
+    </div>
+</nav>
+
+<div class="container py-5">
+
+    <div class="mb-4">
+        <h2 class="fw-bold" style="color: var(--primary-dark);"><i class="bi bi-bar-chart-line-fill text-primary"></i> Hasil Pengelompokan Data</h2>
+        <p class="text-muted">Berikut adalah hasil analisis K-Means Clustering berdasarkan dataset yang Anda unggah.</p>
+    </div>
+
+    <!-- RINGKASAN STATISTIK -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6">
+            <div class="stat-card bg-grad-1">
+                <small class="opacity-75">Jumlah Klaster</small>
+                <h3 class="mb-0">{{ k }}</h3>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card bg-grad-2">
+                <small class="opacity-75">Total Baris Data</small>
+                <h3 class="mb-0">{{ n_rows }}</h3>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card bg-grad-3">
+                <small class="opacity-75">Kolom Numerik Dipakai</small>
+                <h3 class="mb-0">{{ n_cols }}</h3>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-card bg-grad-4">
+                <small class="opacity-75">Silhouette Score</small>
+                <h3 class="mb-0">{{ silhouette if silhouette is not none else 'N/A' }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-light border d-flex align-items-center" role="alert">
+        <i class="bi bi-lightbulb-fill text-warning me-2" style="font-size:1.3rem;"></i>
+        <div>
+            <strong>Kolom numerik yang digunakan untuk clustering:</strong>
+            {{ numeric_cols | join(', ') }}.
+            Skor Silhouette berkisar antara -1 hingga 1; semakin mendekati 1, semakin baik kualitas pengelompokan.
+        </div>
+    </div>
+
+    <!-- VISUALISASI -->
+    <h4 class="section-title mt-5"><i class="bi bi-graph-up"></i> Visualisasi Data</h4>
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card card-custom h-100">
+                <div class="card-body text-center">
+                    <h6 class="fw-semibold mb-3">Sebaran Data per Klaster</h6>
+                    <img src="{{ grafik_sebaran }}" class="grafik" alt="Grafik Sebaran Data per Klaster">
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card card-custom h-100">
+                <div class="card-body text-center">
+                    <h6 class="fw-semibold mb-3">Jumlah Anggota per Klaster</h6>
+                    <img src="{{ grafik_jumlah }}" class="grafik" alt="Grafik Jumlah Anggota per Klaster">
+                </div>
+            </div>
+        </div>
+        <div class="col-12">
+            <div class="card card-custom">
+                <div class="card-body text-center">
+                    <h6 class="fw-semibold mb-3">Evaluasi Penentuan Jumlah Klaster Optimal (Elbow Method &amp; Silhouette Score)</h6>
+                    <img src="{{ grafik_evaluasi_k }}" class="grafik" alt="Grafik Evaluasi K Optimal">
+                    <p class="text-muted small mt-2 mb-0">
+                        Gunakan grafik ini sebagai referensi untuk mencoba nilai k lain pada unggahan berikutnya:
+                        titik "siku" (elbow) pada garis biru dan puncak tertinggi pada garis merah umumnya menunjukkan k yang optimal.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RINGKASAN PER KLASTER -->
+    <h4 class="section-title mt-5"><i class="bi bi-table"></i> Ringkasan Statistik per Klaster</h4>
+    <div class="card card-custom mb-4">
+        <div class="card-body">
+            <div class="table-responsive">
+                {{ summary_html | safe }}
+            </div>
+        </div>
+    </div>
+
+    <!-- TABEL HASIL LENGKAP -->
+    <div class="d-flex justify-content-between align-items-center mt-5 mb-3">
+        <h4 class="section-title mb-0"><i class="bi bi-grid-3x3-gap-fill"></i> Tabel Hasil Dataset (dengan Kolom Cluster)</h4>
+        <a href="{{ url_for('download_result', filename=download_filename) }}" class="btn btn-success">
+            <i class="bi bi-download"></i> Unduh Hasil (.csv)
+        </a>
+    </div>
+    <div class="card card-custom mb-5">
+        <div class="card-body">
+            <div class="table-responsive">
+                {{ table_html | safe }}
+            </div>
+        </div>
+    </div>
+
+    <div class="text-center mb-5">
+        <a href="{{ url_for('index') }}" class="btn btn-outline-primary">
+            <i class="bi bi-arrow-repeat"></i> Coba Dataset / Parameter Lain
+        </a>
+    </div>
+
+    <footer class="text-center text-muted small">
+        <hr style="border-color: var(--tertiary);">
+        <p>&copy; 2026 KMeans Clustering Tool — Dibangun dengan Flask, Scikit-Learn &amp; Bootstrap.</p>
+    </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
